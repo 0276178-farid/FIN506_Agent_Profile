@@ -165,7 +165,9 @@ Every rule below is implemented as a commented function.
     input and the default belong to the person, and the screen shows each part
     separately so the total is never a black box. The 7% default comes from the
     landlord I interviewed, who pays for appliances in her furnished units and
-    nothing in her unfurnished ones.
+    nothing in her unfurnished ones. Vacancy months are held and stored in tenths
+    as an integer, so fractional months remain exact and no float enters the
+    rent-based money calculation.
 
 15. **The reserve comes first, and the excess is separate.** When the held reserve
     is below target, the month's available amount tops up the shortfall before

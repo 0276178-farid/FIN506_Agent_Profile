@@ -331,17 +331,15 @@ reserveLocateForm.addEventListener("submit", async (event) => {
   }
 
   const vacancyTenths = BigInt(savedReserveSetup.vacancyTenths);
-  const vacancyWholeMonths = vacancyTenths / 10n;
-  const vacancyRemainingTenth = vacancyTenths % 10n;
   const result = await requestUserData("reserve_setup?on_conflict=user_id", {
     method: "POST",
     prefer: "resolution=merge-duplicates,return=minimal",
     body: {
-      units: savedReserveSetup.unitCount,
+      units: wholeNumberForJson(savedReserveSetup.unitCount, "Units"),
       monthly_rent_cents: savedReserveSetup.monthlyRentCentavos,
       annual_property_tax_cents: savedReserveSetup.propertyTaxCentavos,
-      vacancy_months: `${vacancyWholeMonths}.${vacancyRemainingTenth}`,
-      repair_percent: savedReserveSetup.repairPercentage,
+      vacancy_months_tenths: wholeNumberForJson(vacancyTenths, "Vacancy months in tenths"),
+      repair_percent: wholeNumberForJson(savedReserveSetup.repairPercentage, "Repair percentage"),
       reserve_target_cents: savedReserveSetup.targetReserveCentavos,
       reserve_level_cents: liquidCashCentavos.toString(),
     },
@@ -627,7 +625,7 @@ contributionForm.addEventListener("submit", async (event) => {
       method: "POST",
       prefer: "return=minimal",
       body: {
-        month_number: completedMonths.length + 1,
+        month_number: wholeNumberForJson(completedMonths.length + 1, "Month number"),
         recorded_on: recordedOn,
         rent_received_cents: monthlyRentReceivedCentavos.toString(),
         committed_cents: monthlyCommittedCentavos.toString(),
@@ -1165,16 +1163,34 @@ function resetAccountView() {
 }
 
 function parseVacancyMonthsToTenths(value) {
-  const match = /^(\d+)(?:\.(\d))?$/.exec(String(value));
-  if (!match) {
+  if (typeof value !== "string" || !/^\d+$/.test(value)) {
     throw new RangeError("Saved vacancy months are invalid.");
   }
-  return (BigInt(match[1]) * 10n + BigInt(match[2] || "0")).toString();
+  return BigInt(value);
+}
+
+function wholeNumberForJson(value, fieldName) {
+  let wholeNumber;
+  if (typeof value === "bigint") {
+    wholeNumber = value;
+  } else if (typeof value === "string" && /^\d+$/.test(value)) {
+    wholeNumber = BigInt(value);
+  } else if (typeof value === "number" && Number.isSafeInteger(value)) {
+    wholeNumber = BigInt(value);
+  } else {
+    throw new RangeError(`${fieldName} must be a whole number.`);
+  }
+
+  const numericValue = Number(wholeNumber);
+  if (!Number.isSafeInteger(numericValue)) {
+    throw new RangeError(`${fieldName} is outside the supported whole-number range.`);
+  }
+  return Math.trunc(numericValue);
 }
 
 async function loadUserRecord() {
   const [setupResult, monthsResult] = await Promise.all([
-    requestUserData("reserve_setup?select=units,monthly_rent_cents,annual_property_tax_cents,vacancy_months,repair_percent,reserve_target_cents,reserve_level_cents&limit=1"),
+    requestUserData("reserve_setup?select=units,monthly_rent_cents,annual_property_tax_cents,vacancy_months_tenths,repair_percent,reserve_target_cents,reserve_level_cents&limit=1"),
     requestUserData("months?select=month_number,recorded_on,rent_received_cents,committed_cents,applied_to_reserve_cents,transferred_cents&order=month_number.asc"),
   ]);
   if (!setupResult.ok) {
@@ -1202,11 +1218,12 @@ async function loadUserRecord() {
       const propertyTaxCentavos = BigInt(setupRow.annual_property_tax_cents);
       restoredTargetCentavos = BigInt(setupRow.reserve_target_cents);
       restoredReserveLevelCentavos = BigInt(setupRow.reserve_level_cents);
+      const vacancyTenths = parseVacancyMonthsToTenths(setupRow.vacancy_months_tenths);
       restoredSetup = {
         unitCount: String(setupRow.units),
         monthlyRentCentavos: monthlyRentCentavos.toString(),
         propertyTaxCentavos: propertyTaxCentavos.toString(),
-        vacancyTenths: parseVacancyMonthsToTenths(setupRow.vacancy_months),
+        vacancyTenths: vacancyTenths.toString(),
         repairPercentage: String(setupRow.repair_percent),
         targetReserveCentavos: restoredTargetCentavos.toString(),
       };
