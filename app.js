@@ -695,11 +695,200 @@ const destinationDetails = {
   },
 };
 
-const storageKey = "unstuckMemoryV1";
+const supabaseBaseUrl = "https://eoeteujcctakevoldqhj.supabase.co";
+const supabaseApiKey = "sb_publishable_WVwKBF5TEiF8sAmtpkS6cQ_HjEcZu_d";
+const authSessionKey = "unstuckAuthSessionV1";
+let storageKey = "";
+let currentSession = null;
+let creatingAccount = false;
 let savedReserveSetup = null;
 let completedMonths = [];
 let storageAvailable = true;
 let monthCompletionApplied = false;
+
+function showAuthFeedback(message, isError = true) {
+  const feedback = document.querySelector("#auth-feedback");
+  feedback.textContent = message;
+  feedback.hidden = message.length === 0;
+  feedback.classList.toggle("is-error", isError);
+}
+
+function getSessionFromResponse(data) {
+  if (
+    !data ||
+    typeof data.access_token !== "string" ||
+    typeof data.refresh_token !== "string" ||
+    !data.user ||
+    typeof data.user.id !== "string"
+  ) {
+    return null;
+  }
+
+  return {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token,
+    expires_at: Number.isFinite(data.expires_in) ? Date.now() + data.expires_in * 1000 : null,
+    user: {
+      id: data.user.id,
+      email: typeof data.user.email === "string" ? data.user.email : "",
+    },
+  };
+}
+
+function readAuthSession() {
+  try {
+    const storedSession = localStorage.getItem(authSessionKey);
+    if (storedSession === null) {
+      return null;
+    }
+
+    const session = JSON.parse(storedSession);
+    if (
+      !session ||
+      typeof session.access_token !== "string" ||
+      typeof session.refresh_token !== "string" ||
+      !session.user ||
+      typeof session.user.id !== "string"
+    ) {
+      return null;
+    }
+    return session;
+  } catch (error) {
+    return null;
+  }
+}
+
+function saveAuthSession(session) {
+  try {
+    localStorage.setItem(authSessionKey, JSON.stringify(session));
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
+
+async function requestSupabaseAuth(endpoint, body = null, accessToken = null) {
+  try {
+    const headers = {
+      apikey: supabaseApiKey,
+      "Content-Type": "application/json",
+    };
+    if (accessToken) {
+      headers.Authorization = `Bearer ${accessToken}`;
+    }
+
+    const options = { method: "POST", headers };
+    if (body) {
+      options.body = JSON.stringify(body);
+    }
+
+    const response = await fetch(`${supabaseBaseUrl}/auth/v1/${endpoint}`, options);
+    let data = null;
+    try {
+      data = await response.json();
+    } catch (error) {
+      data = null;
+    }
+    return { ok: response.ok, status: response.status, data };
+  } catch (error) {
+    return { ok: false, status: 0, data: null };
+  }
+}
+
+function authErrorMessage(status, isCreatingAccount) {
+  if (status === 0) {
+    return "We could not reach the sign-in service. Check your connection and try again.";
+  }
+  if (status === 401) {
+    return "That email and password do not match. Check them and try again.";
+  }
+  if (status === 409) {
+    return "An account with that email already exists. Sign in instead.";
+  }
+  if (status === 429) {
+    return "There have been too many attempts. Wait a moment, then try again.";
+  }
+  if (status >= 500) {
+    return "Sign-in is temporarily unavailable. Try again in a moment.";
+  }
+  return isCreatingAccount
+    ? "We could not create the account. Check the email and password requirements, then try again."
+    : "We could not sign you in. Check the email and password, then try again.";
+}
+
+function resetAccountView() {
+  savedReserveSetup = null;
+  completedMonths = [];
+  monthCompletionApplied = false;
+  targetReserveCentavos = null;
+  liquidCashCentavos = null;
+  monthlyRentReceivedCentavos = null;
+  monthlyCommittedCentavos = null;
+  monthlyAvailableCentavos = null;
+  monthlyReserveTopUpCentavos = null;
+  monthlyInvestableCentavos = null;
+  monthlySetAsideCentavos = null;
+  simulatedContribution.amountCentavos = null;
+  simulatedContribution.status = "pending";
+
+  document.querySelector("#memory-record").hidden = true;
+  document.querySelector("#reserve-size-step").hidden = false;
+  document.querySelector("#reserve-locate-step").hidden = true;
+  document.querySelector("#income-step").hidden = true;
+  document.querySelector("#answers-step").hidden = true;
+  document.querySelector(".allocation").hidden = true;
+  document.querySelector("#execution-guide").hidden = true;
+  document.querySelector("#monthly-decision").hidden = true;
+  document.querySelector("#reserve-size-form").reset();
+  document.querySelector("#repair-percentage").value = "7";
+  document.querySelector("#reserve-locate-form").reset();
+  document.querySelector("#income-form").reset();
+  document.querySelector("#monthly-setaside-form").reset();
+  document.querySelector("#answers-form").reset();
+  document.querySelector("#contribution-form").reset();
+  document.querySelector("#contribution-status").textContent = "Pending. No amount has been confirmed.";
+  document.querySelector("#contribution-amount").disabled = false;
+  document.querySelector("#contribution-form").querySelector("button[type='submit']").disabled = false;
+}
+
+function openAuthenticatedApp(session) {
+  currentSession = session;
+  storageKey = `unstuckMemoryV1:${session.user.id}`;
+  resetAccountView();
+  document.querySelector("#authentication-gate").hidden = true;
+  document.querySelector("#app-content").hidden = false;
+  document.querySelector("#app-actions").hidden = false;
+  restoreSavedState();
+}
+
+async function restoreAuthSession() {
+  const session = readAuthSession();
+  if (!session) {
+    return;
+  }
+
+  if (!Number.isFinite(session.expires_at) || session.expires_at > Date.now() + 60_000) {
+    openAuthenticatedApp(session);
+    return;
+  }
+
+  const result = await requestSupabaseAuth("token?grant_type=refresh_token", {
+    refresh_token: session.refresh_token,
+  });
+  const refreshedSession = result.ok ? getSessionFromResponse(result.data) : null;
+  if (refreshedSession && saveAuthSession(refreshedSession)) {
+    openAuthenticatedApp(refreshedSession);
+  } else if (result.status === 0) {
+    showAuthFeedback(authErrorMessage(0, false));
+  } else {
+    try {
+      localStorage.removeItem(authSessionKey);
+    } catch (error) {
+      // The sign-in gate remains available even when local storage is unavailable.
+    }
+    showAuthFeedback("Your session has expired. Sign in again.");
+  }
+}
 
 function readStoredState() {
   try {
@@ -861,7 +1050,75 @@ function restoreSavedState() {
 }
 
 window.addEventListener("load", () => {
-  restoreSavedState();
+  const authForm = document.querySelector("#auth-form");
+  const authEmail = document.querySelector("#auth-email");
+  const authPassword = document.querySelector("#auth-password");
+  const authSubmit = document.querySelector("#auth-submit");
+
+  document.querySelector("#auth-mode-toggle").addEventListener("click", () => {
+    creatingAccount = !creatingAccount;
+    document.querySelector("#auth-title").textContent = creatingAccount ? "Create your account" : "Sign in";
+    authSubmit.textContent = creatingAccount ? "Create account" : "Sign in";
+    document.querySelector("#auth-mode-toggle").textContent = creatingAccount ? "Sign in instead" : "Create account";
+    authPassword.autocomplete = creatingAccount ? "new-password" : "current-password";
+    showAuthFeedback("", false);
+  });
+
+  authForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    showAuthFeedback("", false);
+    authSubmit.disabled = true;
+
+    const endpoint = creatingAccount ? "signup" : "token?grant_type=password";
+    const result = await requestSupabaseAuth(endpoint, {
+      email: authEmail.value.trim(),
+      password: authPassword.value,
+    });
+
+    if (!result.ok) {
+      showAuthFeedback(authErrorMessage(result.status, creatingAccount));
+      authSubmit.disabled = false;
+      return;
+    }
+
+    const session = getSessionFromResponse(result.data);
+    if (!session) {
+      showAuthFeedback("Your account was created. Check your email to confirm it, then sign in.", false);
+      authSubmit.disabled = false;
+      return;
+    }
+
+    if (!saveAuthSession(session)) {
+      showAuthFeedback("This browser could not remember your sign-in. Enable local storage and try again.");
+      authSubmit.disabled = false;
+      return;
+    }
+    openAuthenticatedApp(session);
+  });
+
+  document.querySelector("#sign-out").addEventListener("click", async () => {
+    const result = await requestSupabaseAuth("logout", null, currentSession.access_token);
+    try {
+      localStorage.removeItem(authSessionKey);
+    } catch (error) {
+      // Keep the app hidden and return to the sign-in gate even if storage cleanup fails.
+    }
+    currentSession = null;
+    storageKey = "";
+    resetAccountView();
+    document.querySelector("#app-content").hidden = true;
+    document.querySelector("#app-actions").hidden = true;
+    document.querySelector("#authentication-gate").hidden = false;
+    authPassword.value = "";
+    if (!result.ok) {
+      showAuthFeedback("You were signed out on this device, but Supabase could not confirm it. Sign in again when ready.");
+    } else {
+      showAuthFeedback("", false);
+    }
+    authEmail.focus();
+  });
+
+  restoreAuthSession();
 
   document.querySelector("#start-over").addEventListener("click", () => {
     removeStoredState();

@@ -166,7 +166,7 @@ Every rule below is implemented as a commented function.
     separately so the total is never a black box. The 7% default comes from the
     landlord I interviewed, who pays for appliances in her furnished units and
     nothing in her unfurnished ones.
-    
+
 15. **The reserve comes first, and the excess is separate.** When the held reserve
     is below target, the month's available amount tops up the shortfall before
     anything is invested, and only the remainder is investable. When the reserve
@@ -308,6 +308,40 @@ acquiring them.
 
 The 56x ratio only holds while the free WhatsApp channel lasts (~80 users). At a
 realistic paid CAC of MXN 800: LTV/CAC = 2.8x, payback = 4.5 months.
+
+## Account rules
+
+1. **An account is required.** Nothing but the sign-up and sign-in
+   screens is shown until the person is signed in.
+   Why: this is a subscription product, and a person's reserve and
+   month history are theirs alone.
+
+2. **Passwords: length first, composition second.** Minimum 12
+   characters, with at least one lowercase letter, one uppercase
+   letter, one digit and one symbol. Enforced by Supabase Auth,
+   not by the page.
+   Why: length is the strongest single factor, so it leads. Current
+   guidance (NIST SP 800-63B) prefers checking a password against
+   known-breached lists over forcing composition, because composition
+   rules push people toward predictable substitutions. Supabase
+   offers exactly that check (HaveIBeenPwned), but only on paid
+   tiers; this project runs on the free tier, so the composition
+   rule stands in for it. Breach checking is on the roadmap.
+
+3. **Each person sees only their own data, and the database enforces
+   it.** Row Level Security policies restrict every row to auth.uid().
+   Why: a check in the browser is a suggestion, because the browser
+   belongs to the user. A policy in Postgres is a rule, because it
+   runs where the user cannot reach it.
+
+4. **Money crosses the wire as a string of centavos.** Amounts are
+   stored as text and read back with BigInt(), never Number().
+   Why: the same rule that governs localStorage. A JSON number is a
+   float, and floats are banned for money.
+
+5. **The data no longer stays on the device.** The line that said it
+   did is removed, and the privacy notice says what is stored and
+   where.
 
 ## Changelog
 
