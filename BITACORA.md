@@ -298,3 +298,50 @@ the average rent per unit. Her units range from 15,000 to 110,806, so if the
 largest goes empty the allowance covers less than half the loss. The average works
 for an even portfolio and hers is not one. On the roadmap: size vacancy on the
 largest unit, not the average
+
+## 2026-11-28
+
+**The name.** The professor found my interviewee's full name in 13
+commits, in SPEC.md and BITACORA.md, next to how many properties
+she owns and how much cash she holds. I had replaced it in the
+current files and assumed that was enough. It wasn't: git keeps
+every version. Rewrote the history with git filter-repo and force
+pushed. The lesson is not about git — it is that I published
+someone else's financial details without noticing, and only found
+out because someone else looked.
+
+**Accounts.** Built sign-in, moved the record from localStorage to
+Supabase with Row Level Security, and added the privacy notice and
+terms. I had argued against sign-in for a week on the grounds that
+a static page cannot authenticate. That was true and beside the
+point: the answer was an external auth service, which I had not
+looked for.
+
+**The pattern that cost the afternoon.** Four slices, four times
+the same shape: the agent reported "validation passed" against
+mocked responses, and the code broke on first contact with the
+real database. The mocks tested what it had built, never what it
+might have broken. Specific failures:
+  - 22P02: integers sent as "1.0" to an integer column.
+  - The consent checkbox kept `required` on the hidden sign-in
+    form, so Chrome blocked submission and could not say why.
+    Sign-in died silently. Found it in the console in 30 seconds
+    after two of us had stared at it.
+  - The row parser had never run on a non-empty row, because the
+    table had always been empty. It threw on the first real one,
+    and the try/catch I had asked for turned the exception into a
+    friendly message that hid the diagnosis.
+
+From now on: a catch around a data call logs the real exception
+before showing the friendly text, and "validated" means against
+the real backend or it means nothing.
+
+**A non-bug.** Spent ten minutes convinced Start over left rows
+behind. The deletes returned 204 both times; Supabase's table view
+was showing a cached page. Refreshing the view is part of the
+test, not an afterthought.
+
+**Known limitation, not fixed.** The session token lives in
+localStorage, because there is no server of mine to set an
+httpOnly cookie. An XSS bug would expose it. Naming it here is
+the honest version; the fix needs a backend.

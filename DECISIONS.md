@@ -106,3 +106,32 @@ One line per choice that is expensive to undo, with the reason.
   the month history does not travel. Both the history and the sign-in
   require the same thing — a server — and both belong to the version
   that has one.
+
+  ## Accounts and storage (28 November 2026)
+
+- **Supabase, not localStorage.** The record now lives in a
+  database so it follows the person across devices. localStorage
+  tied a landlord's reserve to one browser on one machine, which
+  is wrong for a product she would use for years.
+- **Its REST API with fetch(), not its client library.** The SPEC
+  has banned frameworks and build steps since August, and a page
+  where people type passwords is the last place to add third-party
+  code from a CDN. Four endpoints were enough.
+- **Money as text, read with BigInt().** A JSON number is a float,
+  and floats are banned for money. The database columns for
+  centavos are text for the same reason localStorage held strings.
+- **Vacancy months stored as integer tenths.** 1.2 is stored as
+  12. Vacancy multiplies a rent amount, so a float there would put
+  a float inside a money calculation. Truncating to whole months
+  would have moved the reserve target by a full month of rent.
+- **Row Level Security, not a check in the page.** A check in the
+  browser is a suggestion, because the browser belongs to the
+  user. A policy in Postgres runs where they cannot reach it.
+- **Email confirmation off in the demo.** Supabase's built-in
+  mailer rate-limits to a few messages an hour. With confirmation
+  on, the fourth person to try the app during a live demo would
+  fail to register. In production it is on.
+- **Composition password rule, not breach checking.** NIST
+  SP 800-63B prefers checking passwords against known-breached
+  lists. Supabase offers exactly that, on paid tiers only. On the
+  free tier the composition rule stands in for it.
