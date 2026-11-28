@@ -289,9 +289,6 @@ reserveSizeForm.addEventListener("submit", (event) => {
     repairPercentage: repairPercentage.toString(),
     targetReserveCentavos: reserve.targetCentavos.toString(),
   };
-  writeStoredState();
-  updateStorageStatus();
-  renderMemoryRecord();
 
   document.querySelector("#vacancy-allowance").textContent = formatCentavosAsMXN(reserve.vacancyAllowanceCentavos);
   document.querySelector("#repair-allowance").textContent = formatCentavosAsMXN(reserve.repairAllowanceCentavos);
@@ -317,7 +314,7 @@ document.querySelector("#reserve-locate-back").addEventListener("click", () => {
 const reserveLocateForm = document.querySelector("#reserve-locate-form");
 const reserveLocateError = document.querySelector("#reserve-locate-error");
 
-reserveLocateForm.addEventListener("submit", (event) => {
+reserveLocateForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   liquidCashCentavos = parsePesosAsCentavos(document.querySelector("#liquid-cash").value);
 
@@ -333,8 +330,28 @@ reserveLocateForm.addEventListener("submit", (event) => {
     return;
   }
 
-  writeStoredState();
-  updateStorageStatus();
+  const vacancyTenths = BigInt(savedReserveSetup.vacancyTenths);
+  const vacancyWholeMonths = vacancyTenths / 10n;
+  const vacancyRemainingTenth = vacancyTenths % 10n;
+  const result = await requestUserData("reserve_setup?on_conflict=user_id", {
+    method: "POST",
+    prefer: "resolution=merge-duplicates,return=minimal",
+    body: {
+      units: savedReserveSetup.unitCount,
+      monthly_rent_cents: savedReserveSetup.monthlyRentCentavos,
+      annual_property_tax_cents: savedReserveSetup.propertyTaxCentavos,
+      vacancy_months: `${vacancyWholeMonths}.${vacancyRemainingTenth}`,
+      repair_percent: savedReserveSetup.repairPercentage,
+      reserve_target_cents: savedReserveSetup.targetReserveCentavos,
+      reserve_level_cents: liquidCashCentavos.toString(),
+    },
+  });
+  if (!result.ok) {
+    reserveLocateError.textContent = dataRequestMessage("save the reserve setup", result);
+    reserveLocateError.hidden = false;
+    return;
+  }
+
   renderMemoryRecord();
 
   reserveLocateError.hidden = true;
@@ -578,7 +595,7 @@ const contributionForm = document.querySelector("#contribution-form");
 const contributionStatus = document.querySelector("#contribution-status");
 const confirmContributionButton = contributionForm.querySelector("button[type='submit']");
 
-contributionForm.addEventListener("submit", (event) => {
+contributionForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const amountText = contributionAmountInput.value.trim();
@@ -593,11 +610,6 @@ contributionForm.addEventListener("submit", (event) => {
     return;
   }
 
-  simulatedContribution.amountCentavos = amountCentavos;
-  simulatedContribution.status = "confirmed";
-  renderAllocation();
-  renderProjection(amountCentavos);
-
   if (!monthCompletionApplied && savedReserveSetup) {
     // The reserve gets a top-up when available is positive. A drawdown happens only when commitments exceed rent.
     // They are mutually exclusive, so at least one operation is zero in every month.
@@ -605,24 +617,58 @@ contributionForm.addEventListener("submit", (event) => {
       ? monthlyCommittedCentavos - monthlyRentReceivedCentavos
       : 0n;
 
-    liquidCashCentavos = liquidCashCentavos + monthlyReserveTopUpCentavos - reserveDrawdownCentavos;
-    if (liquidCashCentavos < 0n) {
-      liquidCashCentavos = 0n;
+    let updatedReserveLevelCentavos = liquidCashCentavos + monthlyReserveTopUpCentavos - reserveDrawdownCentavos;
+    if (updatedReserveLevelCentavos < 0n) {
+      updatedReserveLevelCentavos = 0n;
     }
 
+    const recordedOn = new Date().toLocaleDateString("en-CA");
+    const monthResult = await requestUserData("months", {
+      method: "POST",
+      prefer: "return=minimal",
+      body: {
+        month_number: completedMonths.length + 1,
+        recorded_on: recordedOn,
+        rent_received_cents: monthlyRentReceivedCentavos.toString(),
+        committed_cents: monthlyCommittedCentavos.toString(),
+        applied_to_reserve_cents: monthlyReserveTopUpCentavos.toString(),
+        transferred_cents: amountCentavos.toString(),
+      },
+    });
+    if (!monthResult.ok) {
+      contributionStatus.textContent = dataRequestMessage("save this month", monthResult);
+      return;
+    }
+
+    const reserveResult = await requestUserData(`reserve_setup?user_id=eq.${encodeURIComponent(currentSession.user.id)}`, {
+      method: "PATCH",
+      prefer: "return=minimal",
+      body: { reserve_level_cents: updatedReserveLevelCentavos.toString() },
+    });
+    if (!reserveResult.ok) {
+      document.querySelector("#app-content").hidden = true;
+      document.querySelector("#app-actions").hidden = true;
+      document.querySelector("#authentication-gate").hidden = false;
+      showAuthFeedback("The month may have been recorded, but its reserve update could not be confirmed. Sign in again to reload your saved record.");
+      return;
+    }
+
+    liquidCashCentavos = updatedReserveLevelCentavos;
     completedMonths.push({
-      date: new Date().toLocaleDateString("en-CA"),
+      date: recordedOn,
       rentReceivedCentavos: monthlyRentReceivedCentavos.toString(),
       committedCentavos: monthlyCommittedCentavos.toString(),
       reserveTopUpCentavos: monthlyReserveTopUpCentavos.toString(),
       transferredCentavos: amountCentavos.toString(),
     });
-
     monthCompletionApplied = true;
-    writeStoredState();
-    updateStorageStatus();
     renderMemoryRecord();
   }
+
+  simulatedContribution.amountCentavos = amountCentavos;
+  simulatedContribution.status = "confirmed";
+  renderAllocation();
+  renderProjection(amountCentavos);
 
   contributionAmountInput.disabled = true;
   confirmContributionButton.disabled = true;
@@ -698,12 +744,11 @@ const destinationDetails = {
 const supabaseBaseUrl = "https://eoeteujcctakevoldqhj.supabase.co";
 const supabaseApiKey = "sb_publishable_WVwKBF5TEiF8sAmtpkS6cQ_HjEcZu_d";
 const authSessionKey = "unstuckAuthSessionV1";
-let storageKey = "";
 let currentSession = null;
+let sessionRefreshPromise = null;
 let creatingAccount = false;
 let savedReserveSetup = null;
 let completedMonths = [];
-let storageAvailable = true;
 let monthCompletionApplied = false;
 
 function showAuthFeedback(message, isError = true) {
@@ -793,6 +838,107 @@ async function requestSupabaseAuth(endpoint, body = null, accessToken = null) {
   } catch (error) {
     return { ok: false, status: 0, data: null };
   }
+}
+
+async function refreshCurrentSession() {
+  if (!currentSession) {
+    return false;
+  }
+
+  if (!sessionRefreshPromise) {
+    sessionRefreshPromise = (async () => {
+      const result = await requestSupabaseAuth("token?grant_type=refresh_token", {
+        refresh_token: currentSession.refresh_token,
+      });
+      const refreshedSession = result.ok ? getSessionFromResponse(result.data) : null;
+      if (!refreshedSession || !saveAuthSession(refreshedSession)) {
+        return false;
+      }
+
+      currentSession = refreshedSession;
+      return true;
+    })();
+  }
+
+  try {
+    return await sessionRefreshPromise;
+  } finally {
+    sessionRefreshPromise = null;
+  }
+}
+
+function signOutExpiredSession() {
+  try {
+    localStorage.removeItem(authSessionKey);
+  } catch (error) {
+    // The app still returns to sign-in if session cleanup is unavailable.
+  }
+  currentSession = null;
+  document.querySelector("#app-content").hidden = true;
+  document.querySelector("#app-actions").hidden = true;
+  document.querySelector("#authentication-gate").hidden = false;
+  showAuthFeedback("Your session expired. Sign in again to continue.");
+}
+
+async function requestUserData(path, options = {}) {
+  const sendRequest = async () => {
+    try {
+      const headers = {
+        apikey: supabaseApiKey,
+        Authorization: `Bearer ${currentSession.access_token}`,
+      };
+      if (options.body) {
+        headers["Content-Type"] = "application/json";
+      }
+      if (options.prefer) {
+        headers.Prefer = options.prefer;
+      }
+
+      const response = await fetch(`${supabaseBaseUrl}/rest/v1/${path}`, {
+        method: options.method || "GET",
+        headers,
+        body: options.body ? JSON.stringify(options.body) : undefined,
+      });
+      let data = null;
+      if (response.status !== 204) {
+        try {
+          data = await response.json();
+        } catch (error) {
+          data = null;
+        }
+      }
+      return { ok: response.ok, status: response.status, data };
+    } catch (error) {
+      return { ok: false, status: 0, data: null };
+    }
+  };
+
+  let result = await sendRequest();
+  if (result.status !== 401) {
+    return result;
+  }
+
+  if (!await refreshCurrentSession()) {
+    signOutExpiredSession();
+    return { ok: false, status: 401, data: null, expired: true };
+  }
+
+  result = await sendRequest();
+  if (result.status === 401) {
+    signOutExpiredSession();
+    return { ok: false, status: 401, data: null, expired: true };
+  }
+  return result;
+}
+
+function dataRequestMessage(action, result) {
+  if (result.expired) {
+    return "Your session expired. Sign in again to continue.";
+  }
+  if (result.status === 0) {
+    return `We couldn't reach the service to ${action}. Check your connection and try again.`;
+  }
+  return `We couldn't ${action}. Your saved record may not be up to date; try again before continuing.`;
 }
 
 function authErrorMessage(status, isCreatingAccount, data = null) {
@@ -998,7 +1144,9 @@ function resetAccountView() {
 
   document.querySelector("#memory-record").hidden = true;
   document.querySelector("#reserve-size-step").hidden = false;
+  document.querySelector("#reserve-size-result").hidden = true;
   document.querySelector("#reserve-locate-step").hidden = true;
+  document.querySelector("#reserve-comparison").hidden = true;
   document.querySelector("#income-step").hidden = true;
   document.querySelector("#answers-step").hidden = true;
   document.querySelector(".allocation").hidden = true;
@@ -1016,14 +1164,102 @@ function resetAccountView() {
   document.querySelector("#contribution-form").querySelector("button[type='submit']").disabled = false;
 }
 
-function openAuthenticatedApp(session) {
+function parseVacancyMonthsToTenths(value) {
+  const match = /^(\d+)(?:\.(\d))?$/.exec(String(value));
+  if (!match) {
+    throw new RangeError("Saved vacancy months are invalid.");
+  }
+  return (BigInt(match[1]) * 10n + BigInt(match[2] || "0")).toString();
+}
+
+async function loadUserRecord() {
+  const [setupResult, monthsResult] = await Promise.all([
+    requestUserData("reserve_setup?select=units,monthly_rent_cents,annual_property_tax_cents,vacancy_months,repair_percent,reserve_target_cents,reserve_level_cents&limit=1"),
+    requestUserData("months?select=month_number,recorded_on,rent_received_cents,committed_cents,applied_to_reserve_cents,transferred_cents&order=month_number.asc"),
+  ]);
+  if (!setupResult.ok) {
+    return setupResult;
+  }
+  if (!monthsResult.ok) {
+    return monthsResult;
+  }
+  if (!Array.isArray(setupResult.data) || !Array.isArray(monthsResult.data)) {
+    return { ok: false, status: 200, data: null };
+  }
+
+  try {
+    const setupRow = setupResult.data[0] || null;
+    const monthRows = monthsResult.data;
+    if (!setupRow && monthRows.length > 0) {
+      return { ok: false, status: 200, data: null };
+    }
+
+    let restoredSetup = null;
+    let restoredTargetCentavos = null;
+    let restoredReserveLevelCentavos = null;
+    if (setupRow) {
+      const monthlyRentCentavos = BigInt(setupRow.monthly_rent_cents);
+      const propertyTaxCentavos = BigInt(setupRow.annual_property_tax_cents);
+      restoredTargetCentavos = BigInt(setupRow.reserve_target_cents);
+      restoredReserveLevelCentavos = BigInt(setupRow.reserve_level_cents);
+      restoredSetup = {
+        unitCount: String(setupRow.units),
+        monthlyRentCentavos: monthlyRentCentavos.toString(),
+        propertyTaxCentavos: propertyTaxCentavos.toString(),
+        vacancyTenths: parseVacancyMonthsToTenths(setupRow.vacancy_months),
+        repairPercentage: String(setupRow.repair_percent),
+        targetReserveCentavos: restoredTargetCentavos.toString(),
+      };
+    }
+
+    const restoredMonths = monthRows.map((row) => {
+      const rentReceivedCentavos = BigInt(row.rent_received_cents);
+      const committedCentavos = BigInt(row.committed_cents);
+      const reserveTopUpCentavos = BigInt(row.applied_to_reserve_cents);
+      const transferredCentavos = BigInt(row.transferred_cents);
+      return {
+        date: String(row.recorded_on),
+        rentReceivedCentavos: rentReceivedCentavos.toString(),
+        committedCentavos: committedCentavos.toString(),
+        reserveTopUpCentavos: reserveTopUpCentavos.toString(),
+        transferredCentavos: transferredCentavos.toString(),
+      };
+    });
+
+    savedReserveSetup = restoredSetup;
+    targetReserveCentavos = restoredTargetCentavos;
+    liquidCashCentavos = restoredReserveLevelCentavos;
+    completedMonths = restoredMonths;
+    return { ok: true, status: 200, data: null };
+  } catch (error) {
+    return { ok: false, status: 200, data: null };
+  }
+}
+
+async function openAuthenticatedApp(session) {
   currentSession = session;
-  storageKey = `unstuckMemoryV1:${session.user.id}`;
   resetAccountView();
+  showAuthFeedback("Loading your saved record...", false);
+  const result = await loadUserRecord();
+  if (!result.ok) {
+    if (!result.expired) {
+      showAuthFeedback(dataRequestMessage("load your saved record", result));
+    }
+    document.querySelector("#auth-submit").disabled = false;
+    return false;
+  }
+
   document.querySelector("#authentication-gate").hidden = true;
   document.querySelector("#app-content").hidden = false;
   document.querySelector("#app-actions").hidden = false;
-  restoreSavedState();
+  setDataStatus("");
+  if (savedReserveSetup) {
+    document.querySelector("#reserve-size-step").hidden = true;
+    document.querySelector("#reserve-locate-step").hidden = true;
+    document.querySelector("#income-step").hidden = false;
+    renderMemoryRecord();
+  }
+  return true;
 }
 
 async function restoreAuthSession() {
@@ -1033,7 +1269,7 @@ async function restoreAuthSession() {
   }
 
   if (!Number.isFinite(session.expires_at) || session.expires_at > Date.now() + 60_000) {
-    openAuthenticatedApp(session);
+    await openAuthenticatedApp(session);
     return;
   }
 
@@ -1042,7 +1278,7 @@ async function restoreAuthSession() {
   });
   const refreshedSession = result.ok ? getSessionFromResponse(result.data) : null;
   if (refreshedSession && saveAuthSession(refreshedSession)) {
-    openAuthenticatedApp(refreshedSession);
+    await openAuthenticatedApp(refreshedSession);
   } else if (result.status === 0) {
     showAuthFeedback(authErrorMessage(0, false));
   } else {
@@ -1053,60 +1289,6 @@ async function restoreAuthSession() {
     }
     showAuthFeedback("Your session has expired. Sign in again.");
   }
-}
-
-function readStoredState() {
-  try {
-    const storedText = localStorage.getItem(storageKey);
-    if (storedText === null) {
-      return null;
-    }
-
-    const parsedState = JSON.parse(storedText);
-    if (!parsedState || typeof parsedState !== "object") {
-      return null;
-    }
-
-    return parsedState;
-  } catch (error) {
-    storageAvailable = false;
-    return null;
-  }
-}
-
-function writeStoredState() {
-  if (!savedReserveSetup) {
-    return;
-  }
-
-  const serializableState = {
-    reserveSetup: savedReserveSetup,
-    reserveLevelCentavos: liquidCashCentavos === null ? null : liquidCashCentavos.toString(),
-    months: completedMonths,
-  };
-
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(serializableState));
-    storageAvailable = true;
-  } catch (error) {
-    storageAvailable = false;
-  }
-}
-
-function removeStoredState() {
-  try {
-    localStorage.removeItem(storageKey);
-    storageAvailable = true;
-  } catch (error) {
-    storageAvailable = false;
-  }
-}
-
-function readCentavoString(value, fieldName) {
-  if (typeof value !== "string" || !/^\d+$/.test(value)) {
-    throw new RangeError(`Invalid stored integer-centavo value: ${fieldName}`);
-  }
-  return BigInt(value);
 }
 
 function renderMemoryRecord() {
@@ -1158,60 +1340,10 @@ function renderMemoryRecord() {
   });
 }
 
-function updateStorageStatus() {
+function setDataStatus(message) {
   const status = document.querySelector("#storage-status");
-  if (!storageAvailable) {
-    status.textContent = "Memory is unavailable in this browser. This visit will work, but it will not be remembered.";
-    status.hidden = false;
-  } else {
-    status.hidden = true;
-  }
-}
-
-function restoreSavedState() {
-  const state = readStoredState();
-  if (!state) {
-    updateStorageStatus();
-    return;
-  }
-
-  try {
-    const setup = state.reserveSetup;
-    if (!setup || typeof setup !== "object") {
-      throw new RangeError("Saved reserve setup is missing.");
-    }
-
-    savedReserveSetup = setup;
-    targetReserveCentavos = readCentavoString(setup.targetReserveCentavos, "target reserve");
-    liquidCashCentavos = readCentavoString(state.reserveLevelCentavos, "reserve level");
-
-    if (!Array.isArray(state.months)) {
-      throw new RangeError("Saved month list is missing.");
-    }
-
-    completedMonths = state.months.map((month) => {
-      readCentavoString(month.rentReceivedCentavos, "month rent");
-      readCentavoString(month.committedCentavos, "month commitments");
-      readCentavoString(month.reserveTopUpCentavos, "month reserve top-up");
-      readCentavoString(month.transferredCentavos, "month transferred");
-      if (typeof month.date !== "string") {
-        throw new RangeError("Saved month date is missing.");
-      }
-      return month;
-    });
-
-    document.querySelector("#reserve-size-step").hidden = true;
-    document.querySelector("#reserve-locate-step").hidden = true;
-    document.querySelector("#income-step").hidden = false;
-    renderMemoryRecord();
-  } catch (error) {
-    savedReserveSetup = null;
-    targetReserveCentavos = null;
-    liquidCashCentavos = null;
-    completedMonths = [];
-  }
-
-  updateStorageStatus();
+  status.textContent = message;
+  status.hidden = message.length === 0;
 }
 
 window.addEventListener("load", () => {
@@ -1271,7 +1403,7 @@ window.addEventListener("load", () => {
       authSubmit.disabled = false;
       return;
     }
-    openAuthenticatedApp(session);
+    await openAuthenticatedApp(session);
   });
 
   document.querySelector("#sign-out").addEventListener("click", async () => {
@@ -1282,7 +1414,6 @@ window.addEventListener("load", () => {
       // Keep the app hidden and return to the sign-in gate even if storage cleanup fails.
     }
     currentSession = null;
-    storageKey = "";
     resetAccountView();
     document.querySelector("#app-content").hidden = true;
     document.querySelector("#app-actions").hidden = true;
@@ -1298,42 +1429,31 @@ window.addEventListener("load", () => {
 
   restoreAuthSession();
 
-  document.querySelector("#start-over").addEventListener("click", () => {
-    removeStoredState();
-    savedReserveSetup = null;
-    completedMonths = [];
-    monthCompletionApplied = false;
-    targetReserveCentavos = null;
-    liquidCashCentavos = null;
-    monthlyRentReceivedCentavos = null;
-    monthlyCommittedCentavos = null;
-    monthlyAvailableCentavos = null;
-    monthlyReserveTopUpCentavos = null;
-    monthlyInvestableCentavos = null;
-    monthlySetAsideCentavos = null;
-    simulatedContribution.amountCentavos = null;
-    simulatedContribution.status = "pending";
+  document.querySelector("#start-over").addEventListener("click", async () => {
+    const userFilter = `user_id=eq.${encodeURIComponent(currentSession.user.id)}`;
+    const monthsResult = await requestUserData(`months?${userFilter}`, {
+      method: "DELETE",
+      prefer: "return=minimal",
+    });
+    if (!monthsResult.ok) {
+      setDataStatus(dataRequestMessage("clear your saved months", monthsResult));
+      return;
+    }
 
-    document.querySelector("#memory-record").hidden = true;
-    document.querySelector("#reserve-size-step").hidden = false;
-    document.querySelector("#reserve-locate-step").hidden = true;
-    document.querySelector("#income-step").hidden = true;
-    document.querySelector("#answers-step").hidden = true;
-    document.querySelector(".allocation").hidden = true;
-    document.querySelector("#execution-guide").hidden = true;
-    document.querySelector("#monthly-decision").hidden = true;
-    document.querySelector("#contribution-status").textContent = "Pending. No amount has been confirmed.";
-    document.querySelector("#contribution-amount").disabled = false;
-    document.querySelector("#contribution-form").querySelector("button[type='submit']").disabled = false;
-    updateStorageStatus();
+    const setupResult = await requestUserData(`reserve_setup?${userFilter}`, {
+      method: "DELETE",
+      prefer: "return=minimal",
+    });
+    if (!setupResult.ok) {
+      document.querySelector("#app-content").hidden = true;
+      document.querySelector("#app-actions").hidden = true;
+      document.querySelector("#authentication-gate").hidden = false;
+      showAuthFeedback("We couldn't finish clearing your saved record. Sign in again to reload your data.");
+      return;
+    }
+
+    resetAccountView();
+    setDataStatus("");
     document.querySelector("#reserve-size-title").focus();
-
-    document.querySelector("#reserve-size-form").reset();
-    document.querySelector("#repair-percentage").value = "7";
-    document.querySelector("#reserve-locate-form").reset();
-    document.querySelector("#income-form").reset();
-    document.querySelector("#monthly-setaside-form").reset();
-    document.querySelector("#answers-form").reset();
-    document.querySelector("#contribution-form").reset();
   });
 });
