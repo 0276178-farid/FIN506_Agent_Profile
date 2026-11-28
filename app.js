@@ -795,15 +795,9 @@ async function requestSupabaseAuth(endpoint, body = null, accessToken = null) {
   }
 }
 
-function authErrorMessage(status, isCreatingAccount) {
+function authErrorMessage(status, isCreatingAccount, data = null) {
   if (status === 0) {
     return "We could not reach the sign-in service. Check your connection and try again.";
-  }
-  if (status === 401) {
-    return "That email and password do not match. Check them and try again.";
-  }
-  if (status === 409) {
-    return "An account with that email already exists. Sign in instead.";
   }
   if (status === 429) {
     return "There have been too many attempts. Wait a moment, then try again.";
@@ -811,9 +805,180 @@ function authErrorMessage(status, isCreatingAccount) {
   if (status >= 500) {
     return "Sign-in is temporarily unavailable. Try again in a moment.";
   }
-  return isCreatingAccount
-    ? "We could not create the account. Check the email and password requirements, then try again."
-    : "We could not sign you in. Check the email and password, then try again.";
+  if (!isCreatingAccount) {
+    return "Email or password is incorrect";
+  }
+
+  const serviceMessage = [data?.msg, data?.message, data?.error_description, data?.error]
+    .filter((value) => typeof value === "string")
+    .join(" ")
+    .toLowerCase();
+  if (/(already registered|already exists|user exists|duplicate|email.*registered)/.test(serviceMessage)) {
+    return "An account with this email is already registered. Sign in instead.";
+  }
+  if (/(invalid email|email.*(invalid|malformed)|unable to validate email)/.test(serviceMessage)) {
+    return "Enter a valid email address.";
+  }
+  if (/password/.test(serviceMessage) && /(weak|short|12|character|uppercase|lowercase|digit|number|symbol|contain|strength)/.test(serviceMessage)) {
+    return "Password must be at least 12 characters and include an uppercase letter, a lowercase letter, a number, and a symbol.";
+  }
+  return "We could not create the account. Check the email and password requirements, then try again.";
+}
+
+function appendInlineMarkdown(parent, text) {
+  const formattedParts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  for (const part of formattedParts) {
+    if (part.startsWith("**") && part.endsWith("**")) {
+      const strong = document.createElement("strong");
+      strong.textContent = part.slice(2, -2);
+      parent.append(strong);
+    } else if (part.startsWith("*") && part.endsWith("*")) {
+      const emphasis = document.createElement("em");
+      emphasis.textContent = part.slice(1, -1);
+      parent.append(emphasis);
+    } else if (part) {
+      const text = document.createElement("span");
+      text.textContent = part;
+      parent.append(text);
+    }
+  }
+}
+
+function appendLegalMarkdown(container, markdown) {
+  container.replaceChildren();
+  const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
+  let index = 0;
+
+  while (index < lines.length) {
+    const line = lines[index].trim();
+    if (!line) {
+      index += 1;
+      continue;
+    }
+
+    if (/^---+$/.test(line)) {
+      container.append(document.createElement("hr"));
+      index += 1;
+      continue;
+    }
+
+    const headingMatch = /^(#{1,2})\s+(.+)$/.exec(line);
+    if (headingMatch) {
+      const heading = document.createElement(headingMatch[1].length === 1 ? "h1" : "h2");
+      appendInlineMarkdown(heading, headingMatch[2]);
+      container.append(heading);
+      index += 1;
+      continue;
+    }
+
+    if (line.startsWith("> ")) {
+      const quoteLines = [];
+      while (index < lines.length && lines[index].trim().startsWith("> ")) {
+        quoteLines.push(lines[index].trim().slice(2));
+        index += 1;
+      }
+      const quote = document.createElement("blockquote");
+      const paragraph = document.createElement("p");
+      appendInlineMarkdown(paragraph, quoteLines.join(" "));
+      quote.append(paragraph);
+      container.append(quote);
+      continue;
+    }
+
+    if (/^(?:- |\d+\. )/.test(line)) {
+      const orderedList = /^\d+\. /.test(line);
+      const list = document.createElement(orderedList ? "ol" : "ul");
+      const itemMarker = orderedList ? /^\d+\. / : /^- /;
+      while (index < lines.length && itemMarker.test(lines[index].trim())) {
+        const itemLines = [lines[index].trim().replace(itemMarker, "")];
+        index += 1;
+        while (
+          index < lines.length &&
+          lines[index].trim() &&
+          !/^(#{1,2}\s|> |---+$|- |\d+\. )/.test(lines[index].trim())
+        ) {
+          itemLines.push(lines[index].trim());
+          index += 1;
+        }
+        const item = document.createElement("li");
+        appendInlineMarkdown(item, itemLines.join(" "));
+        list.append(item);
+      }
+      container.append(list);
+      continue;
+    }
+
+    const paragraphLines = [line];
+    index += 1;
+    while (
+      index < lines.length &&
+      lines[index].trim() &&
+      !/^(#{1,2}\s|> |---+$|- |\d+\. )/.test(lines[index].trim())
+    ) {
+      paragraphLines.push(lines[index].trim());
+      index += 1;
+    }
+    const paragraph = document.createElement("p");
+    appendInlineMarkdown(paragraph, paragraphLines.join(" "));
+    container.append(paragraph);
+  }
+}
+
+const legalDocuments = {
+  privacy: { title: "Privacy Notice", path: "PRIVACY.md", element: "#privacy-document" },
+  terms: { title: "Terms of Service", path: "TERMS.md", element: "#terms-document" },
+};
+let previousLegalScreen = "auth";
+
+async function openLegalDocument(documentKey) {
+  const documentDetails = legalDocuments[documentKey];
+  if (!documentDetails) {
+    return;
+  }
+
+  const appContent = document.querySelector("#app-content");
+  const authGate = document.querySelector("#authentication-gate");
+  if (!document.querySelector("#legal-view").hidden) {
+    document.querySelectorAll(".legal-document").forEach((section) => {
+      section.hidden = true;
+    });
+  } else {
+    previousLegalScreen = appContent.hidden ? "auth" : "app";
+    appContent.hidden = true;
+    authGate.hidden = true;
+  }
+
+  const legalView = document.querySelector("#legal-view");
+  const target = document.querySelector(documentDetails.element);
+  legalView.hidden = false;
+  document.querySelector("#legal-title").textContent = documentDetails.title;
+  target.hidden = false;
+  target.replaceChildren();
+
+  try {
+    const response = await fetch(documentDetails.path);
+    if (!response.ok) {
+      throw new Error("Document request failed");
+    }
+    const markdown = await response.text();
+    appendLegalMarkdown(target, markdown);
+  } catch (error) {
+    const message = document.createElement("p");
+    message.textContent = "This document could not be loaded.";
+    const link = document.createElement("a");
+    link.href = documentDetails.path;
+    link.textContent = `Open ${documentDetails.title} in the repository`;
+    target.replaceChildren(message, link);
+  }
+}
+
+function closeLegalDocument() {
+  document.querySelector("#legal-view").hidden = true;
+  if (previousLegalScreen === "app" && currentSession) {
+    document.querySelector("#app-content").hidden = false;
+  } else {
+    document.querySelector("#authentication-gate").hidden = false;
+  }
 }
 
 function resetAccountView() {
@@ -1061,12 +1226,25 @@ window.addEventListener("load", () => {
     authSubmit.textContent = creatingAccount ? "Create account" : "Sign in";
     document.querySelector("#auth-mode-toggle").textContent = creatingAccount ? "Sign in instead" : "Create account";
     authPassword.autocomplete = creatingAccount ? "new-password" : "current-password";
+    document.querySelector("#password-guidance").hidden = !creatingAccount;
+    document.querySelector("#auth-consent").hidden = !creatingAccount;
+    document.querySelector("#auth-consent-checkbox").required = creatingAccount;
+    document.querySelector("#auth-consent-checkbox").checked = false;
     showAuthFeedback("", false);
   });
+
+  document.querySelectorAll("[data-legal]").forEach((link) => {
+    link.addEventListener("click", () => openLegalDocument(link.dataset.legal));
+  });
+  document.querySelector("#legal-back").addEventListener("click", closeLegalDocument);
 
   authForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     showAuthFeedback("", false);
+    if (creatingAccount && !document.querySelector("#auth-consent-checkbox").checked) {
+      showAuthFeedback("Please read and accept the Privacy Notice and Terms of Service before creating an account.");
+      return;
+    }
     authSubmit.disabled = true;
 
     const endpoint = creatingAccount ? "signup" : "token?grant_type=password";
@@ -1076,7 +1254,7 @@ window.addEventListener("load", () => {
     });
 
     if (!result.ok) {
-      showAuthFeedback(authErrorMessage(result.status, creatingAccount));
+      showAuthFeedback(authErrorMessage(result.status, creatingAccount, result.data));
       authSubmit.disabled = false;
       return;
     }

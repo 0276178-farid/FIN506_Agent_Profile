@@ -33,16 +33,42 @@
             Password
             <input id="auth-password" name="password" type="password" autocomplete="current-password" required>
           </label>
+          <p class="password-guidance" id="password-guidance" hidden>At least 12 characters, with an uppercase letter, a lowercase letter, a number and a symbol.</p>
+          <div class="auth-consent" id="auth-consent" hidden>
+            <label class="consent-check" for="auth-consent-checkbox">
+              <input id="auth-consent-checkbox" type="checkbox" required>
+              <span>I have read the</span>
+            </label>
+            <button class="inline-legal-link" type="button" data-legal="privacy">Privacy Notice</button>
+            <span>and the</span>
+            <button class="inline-legal-link" type="button" data-legal="terms">Terms of Service</button>
+          </div>
           <p class="form-error auth-feedback" id="auth-feedback" role="alert" hidden></p>
           <div class="auth-actions">
             <button class="primary-button" id="auth-submit" type="submit">Sign in</button>
             <button class="auth-mode-button" id="auth-mode-toggle" type="button">Create account</button>
           </div>
         </form>
+        <nav class="auth-legal-links" aria-label="Legal documents">
+          <button class="inline-legal-link" type="button" data-legal="privacy">Privacy Notice</button>
+          <button class="inline-legal-link" type="button" data-legal="terms">Terms of Service</button>
+        </nav>
+      </section>
+
+      <section class="legal-view" id="legal-view" aria-labelledby="legal-title" hidden>
+        <div class="legal-heading">
+          <h1 id="legal-title"></h1>
+          <button class="secondary-button" id="legal-back" type="button">Back</button>
+        </div>
+        <nav class="legal-tabs" aria-label="Legal documents">
+          <button class="inline-legal-link" type="button" data-legal="privacy">Privacy Notice</button>
+          <button class="inline-legal-link" type="button" data-legal="terms">Terms of Service</button>
+        </nav>
+        <article class="legal-document" id="privacy-document" hidden></article>
+        <article class="legal-document" id="terms-document" hidden></article>
       </section>
 
       <div id="app-content" hidden>
-      <p class="privacy-note">Sign-in is handled by Supabase. Your reserve and monthly record are stored in this browser on this device.</p>
       <p class="storage-status" id="storage-status" role="status" hidden></p>
 
       <section class="memory-record" id="memory-record" aria-labelledby="memory-record-title" hidden>
@@ -451,6 +477,10 @@
           <button class="primary-button" id="guide-return" type="button" hidden>Return to suggested allocation</button>
         </nav>
       </section>
+      <footer class="app-legal-links" aria-label="Legal documents">
+        <button class="inline-legal-link" type="button" data-legal="privacy">Privacy Notice</button>
+        <button class="inline-legal-link" type="button" data-legal="terms">Terms of Service</button>
+      </footer>
       </div>
     </main>
   </body>
