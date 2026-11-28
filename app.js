@@ -1368,6 +1368,9 @@ window.addEventListener("load", () => {
   const authEmail = document.querySelector("#auth-email");
   const authPassword = document.querySelector("#auth-password");
   const authSubmit = document.querySelector("#auth-submit");
+  const consentCheckbox = document.querySelector("#auth-consent-checkbox");
+  consentCheckbox.required = creatingAccount;
+  consentCheckbox.disabled = !creatingAccount;
 
   document.querySelector("#auth-mode-toggle").addEventListener("click", () => {
     creatingAccount = !creatingAccount;
@@ -1377,8 +1380,9 @@ window.addEventListener("load", () => {
     authPassword.autocomplete = creatingAccount ? "new-password" : "current-password";
     document.querySelector("#password-guidance").hidden = !creatingAccount;
     document.querySelector("#auth-consent").hidden = !creatingAccount;
-    document.querySelector("#auth-consent-checkbox").required = creatingAccount;
-    document.querySelector("#auth-consent-checkbox").checked = false;
+    consentCheckbox.required = creatingAccount;
+    consentCheckbox.disabled = !creatingAccount;
+    consentCheckbox.checked = false;
     showAuthFeedback("", false);
   });
 
