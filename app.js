@@ -827,13 +827,17 @@ async function requestSupabaseAuth(endpoint, body = null, accessToken = null) {
 
     const response = await fetch(`${supabaseBaseUrl}/auth/v1/${endpoint}`, options);
     let data = null;
-    try {
-      data = await response.json();
-    } catch (error) {
-      data = null;
+    if (response.status !== 204) {
+      try {
+        data = await response.json();
+      } catch (error) {
+        console.error("Could not parse Supabase Auth response:", error);
+        data = null;
+      }
     }
     return { ok: response.ok, status: response.status, data };
   } catch (error) {
+    console.error("Supabase Auth request failed:", error);
     return { ok: false, status: 0, data: null };
   }
 }
@@ -902,11 +906,13 @@ async function requestUserData(path, options = {}) {
         try {
           data = await response.json();
         } catch (error) {
+          console.error("Could not parse Supabase data response:", error);
           data = null;
         }
       }
       return { ok: response.ok, status: response.status, data };
     } catch (error) {
+      console.error("Supabase data request failed:", error);
       return { ok: false, status: 0, data: null };
     }
   };
@@ -1107,6 +1113,7 @@ async function openLegalDocument(documentKey) {
     const markdown = await response.text();
     appendLegalMarkdown(target, markdown);
   } catch (error) {
+    console.error(`Could not load legal document ${documentDetails.path}:`, error);
     const message = document.createElement("p");
     message.textContent = "This document could not be loaded.";
     const link = document.createElement("a");
@@ -1163,7 +1170,7 @@ function resetAccountView() {
 }
 
 function parseVacancyMonthsToTenths(value) {
-  if (typeof value !== "string" || !/^\d+$/.test(value)) {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
     throw new RangeError("Saved vacancy months are invalid.");
   }
   return BigInt(value);
@@ -1249,6 +1256,7 @@ async function loadUserRecord() {
     completedMonths = restoredMonths;
     return { ok: true, status: 200, data: null };
   } catch (error) {
+    console.error("Could not parse the Supabase reserve/month rows:", error);
     return { ok: false, status: 200, data: null };
   }
 }
