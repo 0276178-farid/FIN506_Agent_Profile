@@ -38,7 +38,7 @@ are fictional and cannot receive it.
 
 ## 3. Price
 
-**MXN $299 per month**, charged monthly, cancellable at any time with effect
+**MXN $499 per month**, charged monthly, cancellable at any time with effect
 from the next charge. There is no minimum term, no sign-up fee and no exit
 fee.
 
