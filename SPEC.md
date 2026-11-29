@@ -69,39 +69,74 @@ All data is invented. There is no real personal data in this repository.
 
 Every rule below is implemented as a commented function.
 
-1. **Allocation by horizon.** The suggested split depends on when the user says she
-   would need the money:
+1. **Allocation by horizon.** The suggested split depends on when the person
+   says she would need the money:
    - under 2 years: 100% short term
    - 2 to 5 years: 40% short, 40% medium, 20% long
    - over 5 years: 20% short, 30% medium, 50% long
 
-   The horizon decides, not the risk answer, because a long-term instrument can be
-   down exactly when the money is needed.
-2. **Risk adjustment.** The answer to "what would you do if the balance dropped 10
-   percent" shifts the split, it does not set it:
+   Why the horizon leads: a long-term instrument can be down exactly when the
+   money is needed, and no amount of nerve changes the date.
+
+   Why 40/40/20 and not something else: between two and five years the money
+   must be whole on a date she can name, so the two buckets that can be relied
+   on carry 80% of it, and the long bucket carries only what she could do
+   without if it fell. Past five years the weights invert toward the bucket
+   that compounds, because time is what makes a fall survivable. These are
+   judgements, not optimisations. No mean-variance model sits behind them, and
+   saying so is more honest than implying one does.
+
+2. **Risk adjustment.** The answer to "what would you do if the balance
+   dropped 10 percent" shifts the split; it never sets it:
    - "I would sell": move 20 points from long to short
    - "I would hold": no change
    - "I would invest more": move 10 points from short to long
 
-   A shift is capped at what the source bucket actually holds. Under a 2-year
-   horizon the split is already 100% short, so "I would sell" changes nothing:
-   there is nothing more conservative to move to. Percentages never go below 0 or
-   above 100, and always sum to 100.
+   Why 20 against 10, and not the same both ways: the two answers are not
+   mirror images. Someone who says she would sell in a fall is reporting what
+   she is likely to actually do under stress, and acting on it prevents a loss
+   she would otherwise realise at the worst moment. Someone who says she would
+   invest more is predicting her own behaviour in a situation she is not in,
+   and people are reliably worse at that than at the first. The asymmetry
+   prices how far each answer can be trusted.
 
-3. **No instrument is named.** The output is a split across horizon buckets, with one
-   sentence each. Naming a security would require the asesor en inversiones
-   registration. `TODO-verify`
+   Why the shift is capped twice: it cannot take more than the source bucket
+   holds, AND it cannot put money into a bucket the horizon set to zero. Under
+   a two-year horizon both answers are therefore inert — "I would sell" has
+   nothing more conservative to move to, and "I would invest more" has nowhere
+   the horizon permits. The second cap was missing until 29 November 2026: the
+   app moved 10 points into long term for a person who had just said she
+   needed the money within two years, which is the exact thing rule 1 exists
+   to prevent.
 
-4. **Amounts in integer centavos.** No floating-point arithmetic for money.
+3. **Assumed annual rates.** Short term 6.3%, medium 9.2%, long term 12.0%,
+   shown on the projection screen and labelled as assumptions.
+   - Short: CETES 28 days, placed at 6.18%-6.25% in Banxico's weekly auctions
+     during 2026.
+   - Long: the S&P/BMV IPC has returned an average 12.02% a year in pesos
+     since 1998.
+   - Medium: not chosen, derived. A half-and-half blend of the two above,
+     (6.3 + 12.0) / 2 = 9.2%.
 
-5. **Rounding.** Amounts are split in integer centavos. When a percentage split
+   None of the three is a forecast. They are the arithmetic the projection
+   runs on, and the screen says so.
+
+4. **Named instruments.** Unstuck names a specific instrument for each bucket.
+   This is what requires registration in the CNBV's Registro de Asesores en
+   Inversiones under article 225 of the Ley del Mercado de Valores. Until that
+   registration exists, every instrument the app shows is invented and
+   labelled "Demo mode".
+
+5. **Amounts in integer centavos.** No floating-point arithmetic for money.
+
+6. **Rounding.** Amounts are split in integer centavos. When a percentage split
    leaves a remainder, the remainder goes to the bucket with the largest
    percentage, so the three buckets always sum exactly to the amount invested. When
    two buckets tie for the largest percentage, the order is short, then medium,
    then long: the leftover centavos go to the most conservative of the tied
    buckets.
 
-6. **Bucket explanations.** Each bucket is shown with one sentence, naming no
+7. **Bucket explanations.** Each bucket is shown with one sentence, naming no
    instrument:
    - Short term: money you may need soon. It moves very little, and it is there
      when you ask for it.
@@ -110,29 +145,29 @@ Every rule below is implemented as a commented function.
    - Long term: money you will not touch. It moves the most, and the years do the
      work.
 
-7. **Confirmed amount.** The user confirms the amount she actually transferred,
+8. **Confirmed amount.** The user confirms the amount she actually transferred,
    which may differ from the suggested amount. The buckets are recalculated with the
    same percentages and the same remainder rule. Zero and negative amounts are
    rejected. The app never requires the suggested amount: step 5 exists because the
    transfer cannot be detected, and requiring a match would ask the user to lie.
 
-8. **Projection.** Each bucket grows at an assumed annual rate: short term 7%,
+9. **Projection.** Each bucket grows at an assumed annual rate: short term 7%,
    medium term 9%, long term 12%. The bank comparison grows at 0%. The rates are
    assumptions, shown on screen as such, and the projection is always labelled a
    scenario, never a guarantee. Money rule 4 still applies: the projection is
    computed in integer centavos.
 
-9. **The three questions.** The purpose is recorded as free text and shown back to
+10. **The three questions.** The purpose is recorded as free text and shown back to
    the user on the allocation screen, but it does not change the split. The horizon
    decides and the risk answer adjusts it; adding purpose as a third dimension would
    be a rule I could not defend at the live defence.
 
-10. **The contribution.** The amount the user sets aside is a recurring monthly
+11. **The contribution.** The amount the user sets aside is a recurring monthly
     contribution, not a lump sum. The allocation and the confirmation in Money rule 7
     apply to one month's contribution. The projection assumes she contributes the
     same amount every month.
 
-11. **How the projection is computed.** Each bucket compounds monthly at the monthly
+12. **How the projection is computed.** Each bucket compounds monthly at the monthly
     equivalent of its annual rate from Money rule 8: (1 + annual rate) ^ (1/12) − 1.
     Contributions are added at the end of each month, so a contribution earns nothing
     in the month it is made. The starting balance is zero. The bank comparison
@@ -146,12 +181,12 @@ Every rule below is implemented as a commented function.
     so compounding on anything else would show a balance the institution could not
     actually hold.
 
-12. **Input limits.** Amounts are positive whole centavos. The amount set aside may
+13. **Input limits.** Amounts are positive whole centavos. The amount set aside may
     not exceed the available amount, which is rent received minus what is already
     committed this month. The app says so when it does not. Because rental income is
     irregular, this is recalculated every month rather than configured once.
 
-13. **Fixed-point growth factors.** A monthly growth factor is fractional, so
+14. **Fixed-point growth factors.** A monthly growth factor is fractional, so
     applying it directly to a centavo balance would be floating-point arithmetic on
     money, which Money rule 4 forbids. Each factor is therefore derived once from the
     annual rate, multiplied by 1,000,000,000,000 and rounded to a whole number. Growth
@@ -159,7 +194,7 @@ Every rule below is implemented as a commented function.
     the result rounded to the nearest centavo per Money rule 11. Floating point
     appears only when the factor is first derived; it never touches a balance.
 
-14. **Reserve sizing.** The target reserve is the sum of three parts: a vacancy
+15. **Reserve sizing.** The target reserve is the sum of three parts: a vacancy
     allowance (vacancy months x average monthly rent per unit), a repair allowance
     (a percentage of annual rent, default 7%), and the annual property tax. Every
     input and the default belong to the person, and the screen shows each part
@@ -169,14 +204,14 @@ Every rule below is implemented as a commented function.
     as an integer, so fractional months remain exact and no float enters the
     rent-based money calculation.
 
-15. **The reserve comes first, and the excess is separate.** When the held reserve
+16. **The reserve comes first, and the excess is separate.** When the held reserve
     is below target, the month's available amount tops up the shortfall before
     anything is invested, and only the remainder is investable. When the reserve
     is at or above target, the whole available amount is investable. Any excess
     held above target is a one-time release, not monthly flow: it is reported and
     allocated on its own, and it never enters the monthly investable amount.
 
-16. **Named instruments.** Unstuck names a specific instrument for each bucket.
+17. **Named instruments.** Unstuck names a specific instrument for each bucket.
     This is what requires registration in the CNBV's Registro de Asesores en
     Inversiones, under article 225 of the Ley del Mercado de Valores. Until that
     registration exists, every instrument the app shows is invented and labelled

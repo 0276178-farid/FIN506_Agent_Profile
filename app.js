@@ -47,8 +47,8 @@ const riskLabels = {
 const projectionMonths = [12, 36, 60];
 const growthFactorScale = 1_000_000_000_000n;
 const annualRates = {
-  short: 0.07,
-  medium: 0.09,
+  short: 0.063,
+  medium: 0.092,
   long: 0.12,
   bank: 0,
 };
@@ -74,15 +74,22 @@ function getSuggestedPercentages(horizon, riskAnswer) {
     overFiveYears: { short: 20, medium: 30, long: 50 },
   };
 
-  const percentages = { ...percentagesByHorizon[horizon] };
+  const horizonPercentages = percentagesByHorizon[horizon];
+  const percentages = { ...horizonPercentages };
 
-  // The horizon sets the starting mix; risk shifts it without exceeding the source bucket.
+  // The horizon sets the starting mix; risk shifts cannot exceed the source or enter a zero-weight destination.
   if (riskAnswer === "sell") {
-    const shift = Math.min(20, percentages.long);
+    const shortDestinationRoom = horizonPercentages.short > 0
+      ? 100 - percentages.short
+      : 0;
+    const shift = Math.min(20, percentages.long, shortDestinationRoom);
     percentages.long -= shift;
     percentages.short += shift;
   } else if (riskAnswer === "investMore") {
-    const shift = Math.min(10, percentages.short);
+    const longDestinationRoom = horizonPercentages.long > 0
+      ? 100 - percentages.long
+      : 0;
+    const shift = Math.min(10, percentages.short, longDestinationRoom);
     percentages.short -= shift;
     percentages.long += shift;
   }
