@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f4f4ee">
-    <title>Unstuck | Suggested allocation</title>
+    <title>Unstuck</title>
     <link rel="stylesheet" href="styles.css">
     <script src="app.js" defer></script>
   </head>
@@ -217,7 +217,7 @@
 
       <section class="flow-step" id="answers-step" aria-labelledby="answers-title" hidden>
         <div class="intro">
-          <p class="eyebrow">04 <span>/</span> Your answers</p>
+          <p class="eyebrow">05 <span>/</span> Your answers</p>
           <h1 id="answers-title" tabindex="-1">What is this money for?</h1>
           <p class="intro-copy">Your purpose is recorded for context. The horizon sets the mix, and your response to a drop adjusts it.</p>
         </div>
@@ -246,7 +246,7 @@
 
       <section class="allocation" aria-labelledby="page-title" hidden>
         <div class="intro">
-          <p class="eyebrow">05 <span>/</span> Suggested allocation</p>
+          <p class="eyebrow">06 <span>/</span> Suggested allocation</p>
           <h1 id="page-title">Give each part of your money a time horizon.</h1>
           <p class="intro-copy">Your suggested split follows when you expect to need the money.</p>
         </div>
@@ -283,17 +283,17 @@
         </footer>
 
         <div class="allocation-next-step">
-          <p>Ready to see the fictional account walkthrough?</p>
+          <p>Ready to see the account walkthrough?</p>
           <button class="primary-button" id="open-guide" type="button">Open execution guide</button>
         </div>
 
         <section class="contribution-confirmation" aria-labelledby="contribution-title">
-          <h2 id="contribution-title">Confirm simulated contribution</h2>
-          <p class="guide-copy">Enter the amount you actually sent in MXN pesos, using no more than two decimal places. The suggested amount is filled in; change it if needed. Demo only: no real money moves.</p>
+          <h2 id="contribution-title">Confirm monthly amount</h2>
+          <p class="guide-copy">Enter the amount you actually sent in MXN pesos, using no more than two decimal places. The suggested amount is filled in; change it if needed. No real money moves.</p>
           <form id="contribution-form">
-            <label for="contribution-amount">Amount sent (MXN pesos)</label>
+            <label class="text-field" for="contribution-amount">Amount sent (MXN pesos)</label>
             <div class="confirmation-controls">
-              <input id="contribution-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" required>
+              <input class="text-input" id="contribution-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" required>
               <button class="primary-button" type="submit">Confirm amount</button>
             </div>
           </form>
@@ -302,9 +302,9 @@
 
         <section class="projection-section" id="projection-section" aria-labelledby="projection-title" hidden>
           <div class="projection-heading">
-            <p class="eyebrow">06 <span>/</span> Projection</p>
+            <p class="eyebrow">07 <span>/</span> Projection</p>
             <h2 id="projection-title">A scenario, not a promise or guarantee.</h2>
-            <p class="projection-copy">Starting at MXN $0, the confirmed monthly contribution is added at the end of each month.</p>
+            <p class="projection-copy">Starting at MXN 0, the confirmed monthly contribution is added at the end of each month.</p>
           </div>
           <p class="projection-rates">Assumed annual rates: Short 6.3% (CETES 28 days, Banxico weekly auction, 2026); Medium 9.2% (half short, half long); Long 12.0% (S&amp;P/BMV IPC, average since 1998); Bank 0%.</p>
           <p class="projection-assumption-note">These rates are assumptions chosen for this scenario, not a forecast and not tied to any product.</p>
@@ -344,6 +344,18 @@
                   <td id="projection-bank-36"></td>
                   <td id="projection-bank-60"></td>
                 </tr>
+                <tr class="projection-total-row">
+                  <th scope="row">Total across the three buckets</th>
+                  <td id="projection-total-12"></td>
+                  <td id="projection-total-36"></td>
+                  <td id="projection-total-60"></td>
+                </tr>
+                <tr class="projection-ahead-row">
+                  <th scope="row">Ahead of the bank</th>
+                  <td id="projection-ahead-12"></td>
+                  <td id="projection-ahead-36"></td>
+                  <td id="projection-ahead-60"></td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -351,15 +363,15 @@
 
         <section class="destination-section" aria-labelledby="destination-title">
           <div class="destination-heading">
-            <p class="eyebrow">06 <span>/</span> Named destination</p>
-            <h2 id="destination-title">Where this amount would go in the demo</h2>
+            <p class="eyebrow">08 <span>/</span> Named destination</p>
+            <h2 id="destination-title">Where this amount would go</h2>
           </div>
 
           <p class="destination-notice">
             Naming a real investment instrument requires registration in the CNBV's
             Registro de Asesores en Inversiones under article 225 of the Ley del
-            Mercado de Valores. Unstuck is not registered, so every destination below
-            is invented and shown only in Demo mode.
+            Mercado de Valores. Unstuck is not registered. These destinations are
+            shown only in Demo mode.
           </p>
 
           <div class="destination-list" id="destination-list" aria-live="polite">
@@ -404,20 +416,19 @@
 
       <section class="execution-guide" id="execution-guide" aria-labelledby="guide-title" hidden>
         <div class="guide-heading">
-          <p class="eyebrow">04 <span>/</span> Execution guide</p>
-          <h1 id="guide-title" tabindex="-1">Casa de Bolsa Demo</h1>
-          <p class="intro-copy">A fictional walkthrough. No real account or financial institution is involved.</p>
+          <p class="eyebrow">09 <span>/</span> Execution guide</p>
+          <h1 id="guide-title" tabindex="-1">Casa de Bolsa</h1>
+          <p class="intro-copy">No real account or financial institution is involved.</p>
         </div>
 
         <p class="guide-progress" id="guide-step-count" aria-live="polite"></p>
 
         <article class="guide-screen" aria-labelledby="guide-step-1-title">
           <div class="mock-screen-heading">
-            <span class="demo-mode-label">Demo mode</span>
-            <span>Casa de Bolsa Demo</span>
+            <span>Casa de Bolsa</span>
           </div>
           <h2 id="guide-step-1-title" tabindex="-1">1. Open the account</h2>
-          <p class="guide-copy">This fictional screen shows information the demo institution asks for:</p>
+          <p class="guide-copy">An institution may ask for the following information:</p>
           <ul class="guide-list">
             <li>Full name</li>
             <li>CURP</li>
@@ -425,30 +436,28 @@
             <li>Address</li>
             <li>A photo of an official ID</li>
           </ul>
-          <p class="guide-note">The invented screen says approval may take one business day. No information is collected here.</p>
+          <p class="guide-note">This walkthrough shows an approval period of one business day. No information is collected here.</p>
         </article>
 
         <article class="guide-screen" aria-labelledby="guide-step-2-title" hidden>
           <div class="mock-screen-heading">
-            <span class="demo-mode-label">Demo mode</span>
-            <span>Casa de Bolsa Demo</span>
+            <span>Casa de Bolsa</span>
           </div>
           <h2 id="guide-step-2-title" tabindex="-1">2. Fund the account</h2>
-          <p class="guide-copy">A real institution would show its account destination here. This fictional screen deliberately does not provide one.</p>
+          <p class="guide-copy">A real institution would show its account destination here. No account destination is provided.</p>
           <div class="fake-destination" role="note">
             <span>Destination</span>
-            <strong>NOT A REAL ACCOUNT - DEMO ONLY</strong>
+            <strong>NOT A REAL ACCOUNT</strong>
           </div>
-          <p class="guide-note">This placeholder cannot receive money. Do not make a transfer from this demo.</p>
+          <p class="guide-note">This placeholder cannot receive money. Do not make a transfer here.</p>
         </article>
 
         <article class="guide-screen" aria-labelledby="guide-step-3-title" hidden>
           <div class="mock-screen-heading">
-            <span class="demo-mode-label">Demo mode</span>
-            <span>Casa de Bolsa Demo</span>
+            <span>Casa de Bolsa</span>
           </div>
           <h2 id="guide-step-3-title" tabindex="-1">3. Choose where it goes</h2>
-          <p class="guide-copy">The fictional options are grouped by term. Match each bucket to the group with the same term:</p>
+          <p class="guide-copy">The groups are organized by term. Match each bucket to the group with the same term:</p>
           <ul class="term-list">
             <li><span>Short term</span><strong>Short-term group</strong></li>
             <li><span>Medium term</span><strong>Medium-term group</strong></li>
@@ -459,11 +468,10 @@
 
         <article class="guide-screen" aria-labelledby="guide-step-4-title" hidden>
           <div class="mock-screen-heading">
-            <span class="demo-mode-label">Demo mode</span>
-            <span>Casa de Bolsa Demo</span>
+            <span>Casa de Bolsa</span>
           </div>
           <h2 id="guide-step-4-title" tabindex="-1">4. Review before confirming</h2>
-          <p class="guide-copy">The fictional screen displays the amount and term for review. Check that the amount matches what you intended.</p>
+          <p class="guide-copy">The amount and term are displayed for review. Check that the amount matches what you intended.</p>
           <dl class="review-details">
             <div><dt>Amount shown</dt><dd id="guide-amount"></dd></div>
             <div><dt>Term shown</dt><dd id="guide-horizon"></dd></div>

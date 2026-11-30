@@ -281,7 +281,8 @@ body {
 }
 
 .text-field input,
-.text-field textarea {
+.text-field textarea,
+.text-input {
   width: 100%;
   min-height: 48px;
   padding: 11px 12px;
@@ -298,7 +299,8 @@ body {
 }
 
 .text-field input:focus,
-.text-field textarea:focus {
+.text-field textarea:focus,
+.text-input:focus {
   outline: 3px solid var(--medium);
   outline-offset: 2px;
 }
@@ -557,10 +559,11 @@ h1 {
   margin: 10px 0 0;
 }
 
-.projection-rates {
+.projection-section .projection-rates {
   margin: 0 0 4px;
-  color: var(--ink);
-  font-weight: 650;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
 }
 
 .projection-assumption-note {
@@ -608,6 +611,18 @@ h1 {
 
 .projection-table tbody th {
   font-weight: 650;
+}
+
+.projection-table .projection-total-row th,
+.projection-table .projection-total-row td,
+.projection-table .projection-ahead-row th,
+.projection-table .projection-ahead-row td {
+  font-weight: 700;
+}
+
+.projection-table .projection-total-row th,
+.projection-table .projection-total-row td {
+  border-top: 1px solid var(--ink);
 }
 
 .allocation-next-step {

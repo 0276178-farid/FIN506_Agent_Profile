@@ -166,6 +166,12 @@ function renderProjection(confirmedAmountCentavos) {
     }
   }
 
+  for (const month of projectionMonths) {
+    const totalCentavos = results.short[month] + results.medium[month] + results.long[month];
+    document.querySelector(`#projection-total-${month}`).textContent = formatCentavosAsMXN(totalCentavos);
+    document.querySelector(`#projection-ahead-${month}`).textContent = formatCentavosAsMXN(totalCentavos - results.bank[month]);
+  }
+
   document.querySelector("#projection-section").hidden = false;
 }
 
@@ -175,7 +181,7 @@ function formatCentavosAsMXN(amountCentavos) {
   const remainingCentavos = (amountCentavos % 100n).toString().padStart(2, "0");
   const formattedPesos = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 0 }).format(pesos);
 
-  return `MXN $${formattedPesos}.${remainingCentavos}`;
+  return `MXN ${formattedPesos}.${remainingCentavos}`;
 }
 
 function formatCentavosAsPesoInput(amountCentavos) {
@@ -186,7 +192,7 @@ function formatCentavosAsPesoInput(amountCentavos) {
 }
 
 function parsePesosAsCentavos(amountText) {
-  const cleanedAmount = amountText.trim();
+  const cleanedAmount = amountText.trim().replace(/[\s,]/g, "");
   if (!/^\d+(?:\.\d{1,2})?$/.test(cleanedAmount)) {
     return null;
   }
@@ -677,7 +683,7 @@ contributionForm.addEventListener("submit", async (event) => {
 
   contributionAmountInput.disabled = true;
   confirmContributionButton.disabled = true;
-  contributionStatus.textContent = `Confirmed in this demo for ${formatCentavosAsMXN(amountCentavos)}. The buckets above now use this amount. No real transfer occurred.`;
+  contributionStatus.textContent = `Confirmed for ${formatCentavosAsMXN(amountCentavos)}. The buckets above now use this amount. No real transfer occurred.`;
 });
 
 const executionGuide = document.querySelector("#execution-guide");
