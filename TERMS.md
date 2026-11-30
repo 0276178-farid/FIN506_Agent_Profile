@@ -38,7 +38,7 @@ are fictional and cannot receive it.
 
 ## 3. Price
 
-**MXN $499 per month**, charged monthly, cancellable at any time with effect
+**MXN 499 per month**, charged monthly, cancellable at any time with effect
 from the next charge. There is no minimum term, no sign-up fee and no exit
 fee.
 
@@ -95,7 +95,7 @@ no money and needs no authorisation does not fall inside it.
 What does apply: once Unstuck is registered as an asesor en inversiones, it
 falls under CNBV supervision and CONDUSEF's remit follows. Separately, PROFECO
 covers the consumer relationship for a subscription sold to a consumer, and
-INAI covers personal-data complaints under the LFPDPPP, whatever Unstuck's
+personal-data complaints under the LFPDPPP go to the Secretaría Anticorrupción y Buen Gobierno, which took over that function when the INAI was dissolved under the 2025 reform, whatever Unstuck's
 financial status.
 
 ## 9. Changes
