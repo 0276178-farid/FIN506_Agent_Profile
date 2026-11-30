@@ -345,3 +345,50 @@ test, not an afterthought.
 localStorage, because there is no server of mine to set an
 httpOnly cookie. An XSS bug would expose it. Naming it here is
 the honest version; the fix needs a backend.
+
+## 2026-11-29
+
+**The model told me my price was wrong.** Rebuilding the financial
+model with the professor's corrections — IVA out of revenue, every
+role priced at market, ISR at 30% with loss carryforward, and
+dilution in the VC method — produced a number I did not expect:
+the raise came to 101% of the company's own pre-money value. Not
+expensive. Unfinanceable.
+
+The cause was a decision of mine. On 20 November I chose to
+register as an asesor en inversiones. That was right, and I
+defended it. It also added about MXN 18,000 a month of compliance
+cost and MXN 148,000 one-time — and I never went back and moved
+the price. The model only showed it once the other errors were
+out of the way. At MXN 499 the raise is 21% of the company and the
+business is profitable in Year 2.
+
+**Five valuation errors, all mine.** Comparables was not on a
+pre-money basis while the VC method was. The VC method had no
+dilution, which is the one adjustment that method exists for. Two
+multiples had no source. The DCF discounted cash flow before tax.
+The SAFE had no cap, so the stake I quoted was not a thing anyone
+could buy. Every one of them made the company look worth more.
+That direction is not a coincidence and I should have noticed it
+myself.
+
+**My SPEC contradicted itself in consecutive paragraphs.** Rule 1
+says the horizon decides, because a long-term instrument can be
+down exactly when the money is needed. Rule 2 then capped the risk
+shift only at what the source bucket held, so 10 points moved into
+long term for someone who had just said she needed the money
+within two years. The professor found the symptom; the cause was
+that I wrote the principle and the violation one after the other
+and never read them together.
+
+**The agent ran out of context and I caused it.** I sent an
+eleven-item batch in one instruction. At 95% of its context window
+the patches stopped applying cleanly. Split into three, from a
+fresh chat, every one landed first time. The limit was mine to
+manage, not its fault.
+
+**The deck's appendix had quietly become false.** It still said
+nothing leaves the browser and there is no sign-in. Both were
+true on Friday. I had not lied; I had built something and left
+the document behind. That is how most false claims in a project
+actually happen.

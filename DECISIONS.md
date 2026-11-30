@@ -135,3 +135,18 @@ One line per choice that is expensive to undo, with the reason.
   SP 800-63B prefers checking passwords against known-breached
   lists. Supabase offers exactly that, on paid tiers only. On the
   free tier the composition rule stands in for it.
+
+  ## Price (29 November 2026)
+
+- **MXN 499 a month, not 299.** The corrected model showed the
+  raise exceeding the company's whole pre-money value at 299. The
+  price had been set before the decision to register as an asesor
+  en inversiones added the compliance cost base, and never moved.
+- **Anchored to the market it enters, not chosen.** Registered
+  independent advisers in Mexico charge 1.0%-2.5% a year with
+  minimums near MXN 500,000. MXN 499 a month is 1% on MXN 600,000
+  — the floor of that market, and cheaper than any adviser above
+  it.
+- **Still flat, still never a percentage.** A percentage pays the
+  business to gather assets rather than to tell the truth, which
+  is the incentive her previous adviser had.
