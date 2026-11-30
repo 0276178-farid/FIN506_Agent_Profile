@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f4f4ee">
-    <title>Unstuck | Suggested allocation</title>
+    <title>Unstuck</title>
     <link rel="stylesheet" href="styles.css">
     <script src="app.js" defer></script>
   </head>
@@ -217,7 +217,7 @@
 
       <section class="flow-step" id="answers-step" aria-labelledby="answers-title" hidden>
         <div class="intro">
-          <p class="eyebrow">04 <span>/</span> Your answers</p>
+          <p class="eyebrow">05 <span>/</span> Your answers</p>
           <h1 id="answers-title" tabindex="-1">What is this money for?</h1>
           <p class="intro-copy">Your purpose is recorded for context. The horizon sets the mix, and your response to a drop adjusts it.</p>
         </div>
@@ -246,7 +246,7 @@
 
       <section class="allocation" aria-labelledby="page-title" hidden>
         <div class="intro">
-          <p class="eyebrow">05 <span>/</span> Suggested allocation</p>
+          <p class="eyebrow">06 <span>/</span> Suggested allocation</p>
           <h1 id="page-title">Give each part of your money a time horizon.</h1>
           <p class="intro-copy">Your suggested split follows when you expect to need the money.</p>
         </div>
@@ -288,12 +288,12 @@
         </div>
 
         <section class="contribution-confirmation" aria-labelledby="contribution-title">
-          <h2 id="contribution-title">Confirm simulated contribution</h2>
+          <h2 id="contribution-title">Confirm monthly amount</h2>
           <p class="guide-copy">Enter the amount you actually sent in MXN pesos, using no more than two decimal places. The suggested amount is filled in; change it if needed. Demo only: no real money moves.</p>
           <form id="contribution-form">
-            <label for="contribution-amount">Amount sent (MXN pesos)</label>
+            <label class="text-field" for="contribution-amount">Amount sent (MXN pesos)</label>
             <div class="confirmation-controls">
-              <input id="contribution-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" required>
+              <input class="text-input" id="contribution-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" required>
               <button class="primary-button" type="submit">Confirm amount</button>
             </div>
           </form>
@@ -302,9 +302,9 @@
 
         <section class="projection-section" id="projection-section" aria-labelledby="projection-title" hidden>
           <div class="projection-heading">
-            <p class="eyebrow">06 <span>/</span> Projection</p>
+            <p class="eyebrow">07 <span>/</span> Projection</p>
             <h2 id="projection-title">A scenario, not a promise or guarantee.</h2>
-            <p class="projection-copy">Starting at MXN $0, the confirmed monthly contribution is added at the end of each month.</p>
+            <p class="projection-copy">Starting at MXN 0, the confirmed monthly contribution is added at the end of each month.</p>
           </div>
           <p class="projection-rates">Assumed annual rates: Short 6.3% (CETES 28 days, Banxico weekly auction, 2026); Medium 9.2% (half short, half long); Long 12.0% (S&amp;P/BMV IPC, average since 1998); Bank 0%.</p>
           <p class="projection-assumption-note">These rates are assumptions chosen for this scenario, not a forecast and not tied to any product.</p>
@@ -351,7 +351,7 @@
 
         <section class="destination-section" aria-labelledby="destination-title">
           <div class="destination-heading">
-            <p class="eyebrow">06 <span>/</span> Named destination</p>
+            <p class="eyebrow">08 <span>/</span> Named destination</p>
             <h2 id="destination-title">Where this amount would go in the demo</h2>
           </div>
 
@@ -404,7 +404,7 @@
 
       <section class="execution-guide" id="execution-guide" aria-labelledby="guide-title" hidden>
         <div class="guide-heading">
-          <p class="eyebrow">04 <span>/</span> Execution guide</p>
+          <p class="eyebrow">09 <span>/</span> Execution guide</p>
           <h1 id="guide-title" tabindex="-1">Casa de Bolsa Demo</h1>
           <p class="intro-copy">A fictional walkthrough. No real account or financial institution is involved.</p>
         </div>

@@ -175,7 +175,7 @@ function formatCentavosAsMXN(amountCentavos) {
   const remainingCentavos = (amountCentavos % 100n).toString().padStart(2, "0");
   const formattedPesos = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 0 }).format(pesos);
 
-  return `MXN $${formattedPesos}.${remainingCentavos}`;
+  return `MXN ${formattedPesos}.${remainingCentavos}`;
 }
 
 function formatCentavosAsPesoInput(amountCentavos) {
@@ -186,7 +186,7 @@ function formatCentavosAsPesoInput(amountCentavos) {
 }
 
 function parsePesosAsCentavos(amountText) {
-  const cleanedAmount = amountText.trim();
+  const cleanedAmount = amountText.trim().replace(/[\s,]/g, "");
   if (!/^\d+(?:\.\d{1,2})?$/.test(cleanedAmount)) {
     return null;
   }
